@@ -16,7 +16,7 @@
 Maven multi-module (Java 25, `mvnw` pinned), Spring Boot app module, Spotless with the Eclipse formatter, Checkstyle, JUnit 5 with a JaCoCo coverage gate, lefthook with shared hooks from aktin-github-scripts, tag-driven releases via git-cliff, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review, SBOM, build attestations).
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
-Maven multi-module (Java 25, `mvnw` pinned), Spring Boot app module, Spotless with the Eclipse formatter, Checkstyle, JUnit 5 with a JaCoCo coverage gate, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
+Maven multi-module (Java 25, `mvnw` pinned), Spring Boot app module, Spotless with the Eclipse formatter, Checkstyle, JUnit 5 with JaCoCo coverage, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
 <!-- profile:prototype:end -->
 
 ## Getting started
@@ -87,7 +87,12 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 <!-- profile:prototype:end -->
 | Spotless | Eclipse formatter (`eclipse-formatter.xml`: 2-space indent, 150 columns), `check` bound to the build, `apply` in the pre-commit hook |
 | Checkstyle | Correctness and naming rules only, no formatting rules |
+<!-- profile:release:start -->
 | JUnit 5 + JaCoCo | Unit tests with an 80% line gate on `verify`, Boot entry point excluded |
+<!-- profile:release:end -->
+<!-- profile:prototype:start -->
+| JUnit 5 + JaCoCo | Unit tests with a coverage report, Boot entry point excluded |
+<!-- profile:prototype:end -->
 | lefthook | All hooks come from [aktin-github-scripts](https://github.com/aktin/aktin-github-scripts#git-hooks), see `lefthook.yml`. pre-commit formats and lints staged Java files, scans for secrets with gitleaks, lints staged workflows, Dockerfiles and shell scripts and rejects data files and large files, commit-msg enforces Conventional Commits and rejects oversized commits, pre-push runs `mvnw verify` |
 <!-- profile:release:start -->
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, releases, Dependabot and the rulesets on `main` and release tags. Details in [.github/workflows/README.md](.github/workflows/README.md) |

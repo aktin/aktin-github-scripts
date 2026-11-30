@@ -16,7 +16,7 @@
 uv-managed Python package (src layout), ruff for linting and formatting, mypy strict, pytest with coverage gate, lefthook with shared hooks from aktin-github-scripts, tag-driven releases via git-cliff, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review, SBOM, build attestations).
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
-uv-managed Python package (src layout), ruff for linting and formatting, mypy strict, pytest with coverage gate, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
+uv-managed Python package (src layout), ruff for linting and formatting, mypy strict, pytest with coverage, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
 <!-- profile:prototype:end -->
 
 ## Getting started
@@ -82,7 +82,12 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 | uv | Package and environment manager, single lockfile |
 | ruff | Owns linting and formatting |
 | mypy strict | Type checks `src` and `tests` |
+<!-- profile:release:start -->
 | pytest + coverage | Unit tests with an 80% line gate (`fail_under`) |
+<!-- profile:release:end -->
+<!-- profile:prototype:start -->
+| pytest + coverage | Unit tests with a coverage report |
+<!-- profile:prototype:end -->
 | Pinned Python | Interpreter version fixed in `.python-version`, floor in `requires-python` |
 | lefthook | All hooks come from [aktin-github-scripts](https://github.com/aktin/aktin-github-scripts#git-hooks), see `lefthook.yml`. pre-commit formats and lints staged Python files, scans for secrets with gitleaks, lints staged workflows, Dockerfiles and shell scripts and rejects data files and large files, commit-msg enforces Conventional Commits and rejects oversized commits, pre-push runs `uv run mypy`, `uv run pytest` and `uv build` |
 <!-- profile:release:start -->
