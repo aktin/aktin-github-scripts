@@ -15,9 +15,9 @@
 <!-- profile:release:start -->
 bun workspaces monorepo, Vue 3 + TypeScript (Vite), Vitest with coverage gate, ESLint (flat) + Prettier, lefthook with shared hooks from aktin-github-scripts, tag-driven releases via git-cliff, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review, SBOM, build attestations).
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 bun workspaces monorepo, Vue 3 + TypeScript (Vite), Vitest with coverage gate, ESLint (flat) + Prettier, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 ## Getting started
 
@@ -65,9 +65,9 @@ repo-settings/apply.sh {{REPO_SLUG}} repo-settings/{{PROFILE}}.json
 <!-- profile:release:start -->
 The code owners in `.github/CODEOWNERS` must approve every pull request into `main`.
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 GitHub asks the code owners in `.github/CODEOWNERS` for a review of every pull request into `main`. The merge does not wait for it.
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 <!-- profile:release:start -->
 ### Branch `dev` for releases
@@ -87,9 +87,9 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 <!-- profile:release:start -->
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, releases, Dependabot and the rulesets on `main` and release tags. Details in [.github/workflows/README.md](.github/workflows/README.md)                                                                                                                                                                                                                                           |
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, Dependabot and the ruleset on `main`. Details in [.github/workflows/README.md](.github/workflows/README.md)                                                                                                                                                                                                                                                                       |
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 ## Project structure
 
@@ -100,9 +100,9 @@ packages/          shared packages (add as needed)
 .github/workflows/ verify, CodeQL, dependency review, Scorecard, release, described in the README there
 SECURITY.md        security policy
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 .github/workflows/ verify, CodeQL, dependency review, Scorecard, described in the README there
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 ```
 
 ## Adding a backend or shared package

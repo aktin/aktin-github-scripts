@@ -146,7 +146,7 @@ A profile holds the complete settings of a repository: merge options, who may op
 
 | Profile           | For                                                                                     | Protected refs           | Required checks                      |
 |-------------------|-----------------------------------------------------------------------------------------|--------------------------|--------------------------------------|
-| `no-release.json` | Repositories without a release process, feature branches go to `main`                   | `main`                   | `verify / verify`                    |
+| `prototype.json`  | Repositories without a release process, feature branches go to `main`                   | `main`                   | `verify / verify`                    |
 | `release.json`    | Repositories with a release process, feature branches go to `dev`, `dev` goes to `main` | `main`, `dev`, tags `v*` | `verify / verify`, `review / review` |
 
 The required checks are the jobs of the `verify-` workflows and of `scan-dependencies`.
@@ -167,7 +167,7 @@ The script replaces a ruleset that has the same name as one in the profile and l
 
 ##### Repository
 
-| Setting                                                          | What it does                                                                             | `no-release`      | `release`         |
+| Setting                                                          | What it does                                                                             | `prototype`       | `release`         |
 |------------------------------------------------------------------|------------------------------------------------------------------------------------------|-------------------|-------------------|
 | `is_template`                                                    | Marks the repository as a template for new repositories                                  | no                | no                |
 | `has_issues`                                                     | Issues tab                                                                               | on                | on                |
@@ -188,7 +188,7 @@ The script replaces a ruleset that has the same name as one in the profile and l
 
 ##### Actions and Security
 
-| Setting                            | What it does                                                                     | `no-release` | `release` |
+| Setting                            | What it does                                                                     | `prototype`  | `release` |
 |------------------------------------|----------------------------------------------------------------------------------|--------------|-----------|
 | `enabled`                          | GitHub Actions                                                                   | on           | on        |
 | `allowed_actions`                  | Actions that workflows may use                                                   | all          | all       |
@@ -205,7 +205,7 @@ The script replaces a ruleset that has the same name as one in the profile and l
 
 ##### Rulesets
 
-| Rule                                         | `no-release`: `default` | `release`: `default`                     | `release`: `dev`        | `release`: `release-tags`               |
+| Rule                                         | `prototype`: `default`  | `release`: `default`                     | `release`: `dev`        | `release`: `release-tags`               |
 |----------------------------------------------|-------------------------|------------------------------------------|-------------------------|-----------------------------------------|
 | Applies to                                   | `main`                  | `main`                                   | `dev`                   | tags `v*`                               |
 | May bypass                                   | organization admins     | organization admins                      | organization admins     | organization admins, repository role 2  |

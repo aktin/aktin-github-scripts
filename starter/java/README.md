@@ -15,9 +15,9 @@
 <!-- profile:release:start -->
 Maven multi-module (Java 25, `mvnw` pinned), Spring Boot app module, Spotless with the Eclipse formatter, Checkstyle, JUnit 5 with a JaCoCo coverage gate, lefthook with shared hooks from aktin-github-scripts, tag-driven releases via git-cliff, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review, SBOM, build attestations).
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 Maven multi-module (Java 25, `mvnw` pinned), Spring Boot app module, Spotless with the Eclipse formatter, Checkstyle, JUnit 5 with a JaCoCo coverage gate, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 ## Getting started
 
@@ -63,9 +63,9 @@ repo-settings/apply.sh {{REPO_SLUG}} repo-settings/{{PROFILE}}.json
 <!-- profile:release:start -->
 The code owners in `.github/CODEOWNERS` must approve every pull request into `main`.
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 GitHub asks the code owners in `.github/CODEOWNERS` for a review of every pull request into `main`. The merge does not wait for it.
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 <!-- profile:release:start -->
 ### Branch `dev` for releases
@@ -82,9 +82,9 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 <!-- profile:release:start -->
 | `${revision}` versioning | Single version property in the parent pom. It stays at `0.0.0`, the release workflow sets the version |
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 | `${revision}` versioning | Single version property in the parent pom, `0.0.0` |
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 | Spotless | Eclipse formatter (`eclipse-formatter.xml`: 2-space indent, 150 columns), `check` bound to the build, `apply` in the pre-commit hook |
 | Checkstyle | Correctness and naming rules only, no formatting rules |
 | JUnit 5 + JaCoCo | Unit tests with an 80% line gate on `verify`, Boot entry point excluded |
@@ -92,9 +92,9 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 <!-- profile:release:start -->
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, releases, Dependabot and the rulesets on `main` and release tags. Details in [.github/workflows/README.md](.github/workflows/README.md) |
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, Dependabot and the ruleset on `main`. Details in [.github/workflows/README.md](.github/workflows/README.md) |
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 ## Project structure
 
@@ -103,9 +103,9 @@ app/                   Spring Boot application module, package {{PACKAGE}}
 <!-- profile:release:start -->
 .github/workflows/     verify, CodeQL, dependency review, Scorecard, release, described in the README there
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 .github/workflows/     verify, CodeQL, dependency review, Scorecard, described in the README there
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 checkstyle.xml         correctness rules (formatting lives in Spotless)
 eclipse-formatter.xml  Spotless formatter settings (2-space indent, 150 columns)
 <!-- profile:release:start -->

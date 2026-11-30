@@ -3,18 +3,18 @@
 <!-- profile:release:start -->
 What runs on GitHub for this repository and which rules protect `main` and release tags. The rules apply once they are set up as described under [Repository settings](../../README.md#repository-settings) in the root README, which also covers the git hooks that run on your machine.
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 What runs on GitHub for this repository and which rules protect `main`. The rules apply once they are set up as described under [Repository settings](../../README.md#repository-settings) in the root README, which also covers the git hooks that run on your machine.
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 ## On a pull request
 
 <!-- profile:release:start -->
 These checks appear on a pull request into `main` and into `dev`.
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 These checks appear on a pull request into `main`.
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 | Check | Workflow | Required to merge |
 | --- | --- | --- |
@@ -26,11 +26,11 @@ These checks appear on a pull request into `main`.
 | `analyze / analyze` | `scan-codeql.yml`, CodeQL scan of the Python code and the workflow files | not as a check, but the ruleset on `main` blocks the merge on CodeQL errors or security alerts of severity high or above |
 | `CodeQL` | no workflow file, GitHub code scanning posts it with the result of the CodeQL scan | not as a check, the same code scanning rule applies |
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 | `review / review` | `scan-dependencies.yml`, fails on new dependencies with a known vulnerability of severity high or critical | no |
 | `analyze / analyze` | `scan-codeql.yml`, CodeQL scan of the Python code and the workflow files | no |
 | `CodeQL` | no workflow file, GitHub code scanning posts it with the result of the CodeQL scan | no |
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 ## Workflows
 
@@ -39,9 +39,9 @@ The workflow files only hold the triggers. Their jobs live as reusable workflows
 <!-- profile:release:start -->
 What each workflow does and when it runs. A pull request means one into `main` or `dev`. Schedules are in UTC and run on `main`:
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 What each workflow does and when it runs. A pull request means one into `main`. Schedules are in UTC and run on `main`:
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 | Workflow | Pull request | Push to `main` | Schedule | Other | What happens |
 | --- | --- | --- | --- | --- | --- |
@@ -58,9 +58,9 @@ In `verify.yml` and `scan-codeql.yml` a newer run for the same pull request or b
 <!-- profile:release:start -->
 Dependabot is configured in `.github/dependabot.yml`. Once a week it opens one grouped pull request per ecosystem, one for the Python dependencies (`uv`) and one for the GitHub Actions referenced in the workflow files. These pull requests go to `dev`, set as `target-branch` in that file. Dependabot alerts and security updates are switched on in the repository settings and report known vulnerabilities in dependencies that are already in use. Security updates always open their pull requests against `main`, not against `dev`.
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 Dependabot is configured in `.github/dependabot.yml`. Once a week it opens one grouped pull request per ecosystem, one for the Python dependencies (`uv`) and one for the GitHub Actions referenced in the workflow files. These pull requests go to `main`. Dependabot alerts and security updates are switched on in the repository settings and report known vulnerabilities in dependencies that are already in use. Security updates always open their pull requests against `main`.
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
 
 <!-- profile:release:start -->
 ## Gates on `main`
@@ -83,7 +83,7 @@ The bypass list of a ruleset names who can skip its rules. No app or bot is on i
 
 Tag ruleset `release-tags`: only maintainers and admins can create, move or delete release tags.
 <!-- profile:release:end -->
-<!-- profile:no-release:start -->
+<!-- profile:prototype:start -->
 ## Gates on `main`
 
 Branch ruleset `default` on `main`:
@@ -96,4 +96,4 @@ Branch ruleset `default` on `main`:
 | No force push, no delete | History on `main` is append-only |
 
 The bypass list of the ruleset names who can skip its rules. No app or bot is on it. Other branches and tags have no rules.
-<!-- profile:no-release:end -->
+<!-- profile:prototype:end -->
