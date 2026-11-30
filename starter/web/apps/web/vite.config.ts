@@ -15,11 +15,13 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
-      include: ["src/**/*.{ts,vue}"],
-      exclude: ["src/main.ts", "src/**/*.d.ts", "src/**/__tests__/**"],
+      // profile:release:start
       thresholds: {
         lines: 80
-      }
+      },
+      // profile:release:end
+      include: ["src/**/*.{ts,vue}"],
+      exclude: ["src/main.ts", "src/**/*.d.ts", "src/**/__tests__/**"]
     }
   }
 });

@@ -114,7 +114,7 @@
           </execution>
         </executions>
       </plugin>
-      <!-- Coverage agent, report at test and an 80 percent line gate at verify. Boot entry point excluded. -->
+      <!-- Coverage agent and report at test. The release profile adds an 80 percent line gate at verify. Boot entry point excluded. -->
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
@@ -138,6 +138,7 @@
               <goal>report</goal>
             </goals>
           </execution>
+          <!-- profile:release:start -->
           <execution>
             <id>coverage-check</id>
             <goals>
@@ -158,6 +159,7 @@
               </rules>
             </configuration>
           </execution>
+          <!-- profile:release:end -->
         </executions>
       </plugin>
     </plugins>

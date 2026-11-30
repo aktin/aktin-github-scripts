@@ -47,7 +47,7 @@ Then do these two steps once per machine:
 
 | Profile      | Use it when                          | Branches                                                                    |
 |--------------|--------------------------------------|-----------------------------------------------------------------------------|
-| `no-release` | Without release cycle: prototypes, simple or internal tools, where a failure has little impact | Feature branches go to `main`                                               |
+| `prototype`  | Without release cycle: prototypes, simple or internal tools, where a failure has little impact | Feature branches go to `main`                                               |
 | `release`    | With release cycle: apps that are shipped or run in production, where a failure has real impact | Feature branches go to `dev`, `dev` goes to `main`, a release is a tag `v*` |
 
 ### 3. Create the repository
@@ -82,7 +82,7 @@ When a step fails, fix the cause and run the script again with the same reposito
 1. Create a feature branch, commit a small change and push it. lefthook prints the hooks it ran during the commit. If it prints nothing, the hooks are not installed, go back to section 3.
 2. Open a pull request into `main`, or into `dev` if you applied `release.json`.
 3. Wait for the required checks. `verify / verify` must turn green, with `release.json` also `review / review`.
-4. With `release.json`, ask a team member for a review. The merge stays blocked until the checks are green and the pull request is approved. On `main` the approval must come from a code owner listed in `.github/CODEOWNERS`. With `no-release.json`, green checks and resolved review threads are enough.
+4. With `release.json`, ask a team member for a review. The merge stays blocked until the checks are green and the pull request is approved. On `main` the approval must come from a code owner listed in `.github/CODEOWNERS`. With `prototype.json`, green checks and resolved review threads are enough.
 
 Once the pull request is merged, the repository is set up.
 

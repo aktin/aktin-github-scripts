@@ -50,5 +50,7 @@ addopts = "-ra --cov --cov-report=term --cov-report=html"
 source = ["src"]
 
 [tool.coverage.report]
+# profile:release:start
 fail_under = 80
+# profile:release:end
 show_missing = true
