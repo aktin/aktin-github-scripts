@@ -43,10 +43,23 @@ done_step() { say "${green}✔${reset} $*"; }
 fail() { say "${red}✘ $*${reset}"; exit 1; }
 skipped() { say "${dim}↷ $* (skipped, --local)${reset}"; }
 
+# Prints the usage.
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [--local]
+
+Creates a new AKTIN repository from a starter and applies a settings profile.
+
+  --local      Build the repository only locally, nothing on GitHub.
+  -h, --help   Show this help.
+EOF
+}
+
 case "${1:-}" in
   "") local_only=false ;;
   --local) local_only=true ;;
-  *) fail "Usage: new-repo.sh [--local]" ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
 esac
 
 # Prints a question with an optional hint line below it.

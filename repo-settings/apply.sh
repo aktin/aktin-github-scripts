@@ -4,6 +4,24 @@
 # Requires: jq and gh, logged in with admin rights on the repository.
 set -euo pipefail
 
+# Prints the usage.
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") <owner/repo> <profile.json>
+
+Applies a settings profile to a GitHub repository.
+
+  owner/repo     Repository to configure, for example aktin/my-repository
+  profile.json   Settings profile, for example repo-settings/release.json
+  -h, --help     Show this help.
+EOF
+}
+
+case "${1:-}" in
+  -h | --help) usage; exit 0 ;;
+esac
+[ $# -eq 2 ] || { usage >&2; exit 1; }
+
 repo="$1"
 profile="$2"
 
