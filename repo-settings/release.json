@@ -140,11 +140,9 @@
       "enforcement": "active",
       "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
       "bypass_actors": [
-        { "actor_id": null, "actor_type": "OrganizationAdmin", "bypass_mode": "always" },
-        { "actor_id": 2, "actor_type": "RepositoryRole", "bypass_mode": "always" }
+        { "actor_id": null, "actor_type": "OrganizationAdmin", "bypass_mode": "always" }
       ],
       "rules": [
-        { "type": "creation" },
         { "type": "update" },
         { "type": "deletion" }
       ]
