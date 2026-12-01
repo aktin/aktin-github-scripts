@@ -94,7 +94,7 @@ The bypass list of a ruleset names who can skip its rules. No app or bot is on i
 
 ## Gates on tags `v*`
 
-Tag ruleset `release-tags`: only maintainers and admins can create, move or delete release tags.
+Tag ruleset `release-tags`: everyone with write access can create release tags. Only organization and repository admins can move or delete them.
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
 ## Gates on `main`

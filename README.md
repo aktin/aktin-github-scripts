@@ -208,7 +208,7 @@ The script replaces a ruleset that has the same name as one in the profile and l
 | Rule                                         | `prototype`: `default`  | `release`: `default`                     | `release`: `dev`        | `release`: `release-tags`               |
 |----------------------------------------------|-------------------------|------------------------------------------|-------------------------|-----------------------------------------|
 | Applies to                                   | `main`                  | `main`                                   | `dev`                   | tags `v*`                               |
-| May bypass                                   | organization admins     | organization admins                      | organization admins     | organization admins, repository role 2  |
+| May bypass                                   | org and repo admins     | org and repo admins                      | org and repo admins     | org and repo admins                     |
 | Blocks deletion                              | yes                     | yes                                      | yes                     | yes                                     |
 | Blocks force pushes                          | yes                     | yes                                      | yes                     |                                         |
 | Requires signed commits                      | yes                     | yes                                      | yes                     |                                         |
@@ -222,7 +222,7 @@ The script replaces a ruleset that has the same name as one in the profile and l
 | All review threads must be resolved          | yes                     | yes                                      | yes                     |                                         |
 | Required status checks                       | `verify / verify`       | `verify / verify`, `review / review`     | `verify / verify`, `review / review` |                            |
 | Code scanning                                |                         | CodeQL, fails on errors and on security alerts high or higher |   |                                         |
-| Blocks creation and update of tags           |                         |                                          |                         | yes                                     |
+| Blocks update of tags                        |                         |                                          |                         | yes                                     |
 
 An empty cell means the rule is not part of the ruleset. The status checks must come from GitHub Actions.
 
