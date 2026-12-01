@@ -56,10 +56,10 @@ What each workflow does and when it runs. A pull request means one into `main`. 
 In `verify.yml` and `scan-codeql.yml` a newer run for the same pull request or branch cancels the one that is still running.
 
 <!-- profile:release:start -->
-Dependabot is configured in `.github/dependabot.yml`. Once a week it opens one grouped pull request per ecosystem, one for the Python dependencies (`uv`) and one for the GitHub Actions referenced in the workflow files. These pull requests go to `dev`, set as `target-branch` in that file. Dependabot alerts and security updates are switched on in the repository settings and report known vulnerabilities in dependencies that are already in use. Security updates always open their pull requests against `main`, not against `dev`.
+Dependabot is configured in `.github/dependabot.yml`. Once a week it opens one grouped pull request that covers the Python dependencies (`uv`) and the GitHub Actions referenced in the workflow files. These pull requests go to `dev`, set as `target-branch` in that file. Dependabot alerts and security updates are switched on in the repository settings and report known vulnerabilities in dependencies that are already in use. Security updates always open their pull requests against `main`, not against `dev`.
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
-Dependabot is configured in `.github/dependabot.yml`. Once a week it opens one grouped pull request per ecosystem, one for the Python dependencies (`uv`) and one for the GitHub Actions referenced in the workflow files. These pull requests go to `main`. Dependabot alerts and security updates are switched on in the repository settings and report known vulnerabilities in dependencies that are already in use. Security updates always open their pull requests against `main`.
+Dependabot is configured in `.github/dependabot.yml`. Once a week it opens one grouped pull request that covers the Python dependencies (`uv`) and the GitHub Actions referenced in the workflow files. These pull requests go to `main`. Dependabot alerts and security updates are switched on in the repository settings and report known vulnerabilities in dependencies that are already in use. Security updates always open their pull requests against `main`.
 <!-- profile:prototype:end -->
 
 <!-- profile:release:start -->

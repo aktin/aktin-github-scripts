@@ -1,35 +1,27 @@
 version: 2
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: weekly
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    groups:
-      actions:
-        patterns:
-          - "*"
+    patterns:
+      - "*"
+    multi-ecosystem-group: dependencies
   # Starter manifests, kept current so new repositories start up to date.
   - package-ecosystem: maven
     directory: /starter/java
-    schedule:
-      interval: weekly
-    groups:
-      java:
-        patterns:
-          - "*"
+    patterns:
+      - "*"
+    multi-ecosystem-group: dependencies
   - package-ecosystem: uv
     directory: /starter/python
-    schedule:
-      interval: weekly
-    groups:
-      python:
-        patterns:
-          - "*"
+    patterns:
+      - "*"
+    multi-ecosystem-group: dependencies
   - package-ecosystem: bun
     directory: /starter/web
-    schedule:
-      interval: weekly
-    groups:
-      bun:
-        patterns:
-          - "*"
+    patterns:
+      - "*"
+    multi-ecosystem-group: dependencies
