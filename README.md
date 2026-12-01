@@ -179,7 +179,8 @@ The script replaces a ruleset that has the same name as one in the profile and l
 | `allow_auto_merge`                                               | Merges a pull request on its own once all requirements are met                           | off               | off               |
 | `allow_update_branch`                                            | Offers to update a pull request branch with the latest changes of its base branch        | on                | on                |
 | `delete_branch_on_merge`                                         | Deletes the head branch after its pull request is merged                                 | on                | on                |
-| `*_merge_commit_title`, `*_merge_commit_message`                 | Message of a squash or merge commit                                                      | PR title, no body | PR title, no body |
+| `squash_merge_commit_title`, `squash_merge_commit_message`       | Message of a squash commit                                                               | PR title, no body | PR title, no body |
+| `merge_commit_title`, `merge_commit_message`                     | Message of a merge commit. The classic title in `release` keeps it out of the changelog  | PR title, no body | classic, PR title |
 | `web_commit_signoff_required`                                    | Commits made in the web interface need a sign off                                        | on                | on                |
 | `secret_scanning`                                                | Scans the repository for secrets                                                         | on                | on                |
 | `secret_scanning_push_protection`                                | Rejects pushes that contain secrets                                                      | on                | on                |
