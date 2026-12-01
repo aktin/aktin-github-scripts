@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Validate a commit message against the EU System Conventional Commit rules:
+Validate a commit message against the Conventional Commits rules of
+@commitlint/config-conventional:
 
   <type>(<optional scope>): <subject>
 
-- ``type`` is one of the eight allowed types
+- ``type`` is one of the eleven allowed types
 - optional ``scope`` in parentheses
 - optional ``!`` before the colon marks a breaking change
 - ``subject`` starts lowercase and has no trailing period
@@ -20,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 
-ALLOWED_TYPES = ("feat", "fix", "docs", "style", "refactor", "perf", "test", "chore")
+ALLOWED_TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test")
 MAX_LINE_LENGTH = 100
 
 HEADER_RE = re.compile(r"^(?P<type>[a-z]+)(?P<scope>\([^)]+\))?(?P<breaking>!)?: (?P<subject>.+)$")
