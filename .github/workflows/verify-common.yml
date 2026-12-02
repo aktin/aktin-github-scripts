@@ -2,9 +2,9 @@
 # Dockerfiles with hadolint, shell scripts with shellcheck and workflow files
 # with actionlint. A step passes when the repository has no file of its kind.
 # On a pull request it also fails when added plus deleted lines exceed
-# pr-max-lines, unless its title contains [skip-size]. The job verify passes
-# only when the lint and the size check passed. Server side counterpart of
-# hooks/lefthook.yml.
+# pr-max-lines, unless Dependabot opened it or its title contains
+# [skip-size]. The job verify passes only when the lint and the size check
+# passed. Server side counterpart of hooks/lefthook.yml.
 #
 # Call it:      on pull_request and on push to the default branch
 # Permissions:  contents: read
@@ -42,7 +42,7 @@ jobs:
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
   pr-size:
-    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.title, '[skip-size]')
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !contains(github.event.pull_request.title, '[skip-size]')
     runs-on: ubuntu-latest
     steps:
       - name: Check pull request size
@@ -58,7 +58,7 @@ jobs:
             exit 1
           fi
 
-  # pr-size is skipped on a push and with [skip-size], which counts as passed.
+  # pr-size is skipped on a push, for Dependabot and with [skip-size], which counts as passed.
   verify:
     needs: [lint, pr-size]
     if: always()
