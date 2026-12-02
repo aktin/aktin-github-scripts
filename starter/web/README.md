@@ -2,9 +2,9 @@
 
 [![Verify](https://github.com/{{REPO_SLUG}}/actions/workflows/verify.yml/badge.svg)](https://github.com/{{REPO_SLUG}}/actions/workflows/verify.yml)
 [![CodeQL](https://github.com/{{REPO_SLUG}}/actions/workflows/scan-codeql.yml/badge.svg)](https://github.com/{{REPO_SLUG}}/actions/workflows/scan-codeql.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/{{REPO_SLUG}}/badge)](https://securityscorecards.dev/viewer/?uri=github.com/{{REPO_SLUG}})
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 <!-- profile:release:start -->
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/{{REPO_SLUG}}/badge)](https://securityscorecards.dev/viewer/?uri=github.com/{{REPO_SLUG}})
 [![Release](https://img.shields.io/github/v/release/{{REPO_SLUG}})](https://github.com/{{REPO_SLUG}}/releases)
 <!-- profile:release:end -->
 
@@ -16,7 +16,7 @@
 bun workspaces monorepo, Vue 3 + TypeScript (Vite), Vitest with coverage gate, ESLint (flat) + Prettier, lefthook with shared hooks from aktin-github-scripts, tag-driven releases via git-cliff, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review, SBOM, build attestations).
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
-bun workspaces monorepo, Vue 3 + TypeScript (Vite), Vitest with coverage, ESLint (flat) + Prettier, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, Scorecard, dependency review).
+bun workspaces monorepo, Vue 3 + TypeScript (Vite), Vitest with coverage, ESLint (flat) + Prettier, lefthook with shared hooks from aktin-github-scripts, and a hardened GitHub Actions pipeline (CI, CodeQL, dependency review).
 <!-- profile:prototype:end -->
 
 ## Getting started
@@ -93,7 +93,7 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, releases, Dependabot and the rulesets on `main` and release tags. Details in [.github/workflows/README.md](.github/workflows/README.md)                                                                                                                                                                                                                                           |
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
-| GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, Dependabot and the ruleset on `main`. Details in [.github/workflows/README.md](.github/workflows/README.md)                                                                                                                                                                                                                                                                       |
+| GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Dependabot and the ruleset on `main`. Details in [.github/workflows/README.md](.github/workflows/README.md)                                                                                                                                                                                                                                                                                  |
 <!-- profile:prototype:end -->
 
 ## Project structure
@@ -106,7 +106,7 @@ packages/          shared packages (add as needed)
 SECURITY.md        security policy
 <!-- profile:release:end -->
 <!-- profile:prototype:start -->
-.github/workflows/ verify, CodeQL, dependency review, Scorecard, described in the README there
+.github/workflows/ verify, CodeQL, dependency review, described in the README there
 <!-- profile:prototype:end -->
 ```
 
