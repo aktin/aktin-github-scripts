@@ -20,7 +20,7 @@ Install these tools. All of them must be on your PATH, the environment variable 
 | [gh](https://cli.github.com)                        | Creating the repository and applying its settings                                       |
 | [jq](https://jqlang.org)                            | Applying the settings                                                                   |
 | The build tool of your stack                        | Locking the dependencies and installing the hooks, for Python [uv](https://docs.astral.sh/uv/), for Java a JDK and the [lefthook](https://lefthook.dev) binary, for web [bun](https://bun.sh) |
-| python3, gitleaks, actionlint, hadolint, shellcheck | The shared hooks, see [Git Hooks](../README.md#git-hooks). A missing tool fails the commit |
+| python3, gitleaks, actionlint, hadolint, shellcheck | The shared hooks, see [Git hooks](../hooks/README.md). A missing tool fails the commit |
 
 Then do these two steps once per machine:
 
@@ -73,7 +73,7 @@ The script asks for:
 | Author           | Your name in the package metadata, for example `authors` in `pyproject.toml`. Your git `user.name` by default        |
 | Stack questions  | Asked by the stack. For Java the Maven groupId and artifactId before the summary, which also give the Java package. For web the package name. The language version after the summary, its minor or feature release also becomes the lowest supported one |
 
-The script then makes the first commit, pushes `main`, creates `dev` if the profile protects it and applies the profile. To try a stack or profile without GitHub, run `new-repo.sh --local`. It builds the same local repository, logs the GitHub steps as skipped and copies the profile it would apply to `repo-settings/` in the new folder. It prints one `ok` line per part of the profile. What a profile contains is described under [Repository Settings](../README.md#repository-settings).
+The script then makes the first commit, pushes `main`, creates `dev` if the profile protects it and applies the profile. To try a stack or profile without GitHub, run `new-repo.sh --local`. It builds the same local repository, logs the GitHub steps as skipped and copies the profile it would apply to `repo-settings/` in the new folder. It prints one `ok` line per part of the profile. What a profile contains is described under [Repository settings](../repo-settings/README.md).
 
 When a step fails, fix the cause and run the script again with the same repository name. It keeps your answers in `.<name>.new-repo` next to the new folder, skips the steps that are done and removes the file at the end.
 
