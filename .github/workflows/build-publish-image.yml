@@ -1,20 +1,37 @@
 # build-publish-image: builds container images and publishes them to GHCR.
 # The calling repository brings a build script that builds the images
-# complete, with all tags and labels. This workflow runs the script and pushes
-# the images as they are, then generates the SBOM of each image and attests
-# build provenance and the SBOM. If the input attest is set to false, the
-# SBOM and both attestations are skipped.
+# complete, each with exactly one tag, its version, and all labels. This
+# workflow runs the script, sets the moving tags the caller passes and pushes
+# the images, then generates the SBOM of each image and attests build
+# provenance and the SBOM. If the input attest is set to false, the SBOM and
+# both attestations are skipped.
 #
-# Call it:      on push of a tag v*, or on a schedule to rebuild
+# Call it:      on push of a tag v*, on push of a branch like dev, or on a
+#               schedule to rebuild
 # Permissions:  contents: read, packages: write, id-token: write,
 #               attestations: write
 # Expects:      a build script that tags every image with its full name from
-#               the input images. The tag is available to it as
+#               the input images and exactly one tag, the version, in the
+#               format the repository uses. The git tag is available to it as
 #               GITHUB_REF_NAME.
 # Hands over:   one artifact release-<image> per image with its SBOM, kept
 #               for one day, so publish-release.yml attaches it
 #
 # Optional inputs:
+#   moving-tags           tags that follow the newest build, for example dev
+#                         or 1.8-latest. Each is set on every image and
+#                         pushed, overwriting its previous image.
+#   push-version-tag      pushes the version tag of the build script. The run
+#                         fails if this tag already exists in the registry,
+#                         so a released version is never overwritten. Set it
+#                         to false for a rebuild or a push to a branch, which
+#                         then push the moving tags only.
+#   delete-replaced       deletes the version each moving tag pointed to
+#                         before the push, together with the manifests it
+#                         references, if no tag points to it any more. Needs
+#                         the role Admin for the calling repository under
+#                         Manage Actions access in the settings of each
+#                         package.
 #   release-files-path    packages files of an earlier job (build-java.yml,
 #                         build-web.yml, build-python.yml). The files of every
 #                         artifact whose name starts with release- are
@@ -28,25 +45,34 @@
 #   cache-key-files       The cache is only shared when a run on the default
 #                         branch has filled it. A cache written by a tag run
 #                         is not visible to other tags.
-#   delete-untagged       deletes all untagged versions of the package of
-#                         every pushed image after the push. Needs the role
-#                         Admin for the calling repository under Manage
-#                         Actions access in the settings of each package. Only
-#                         for single platform images, a multi platform image
-#                         keeps its platform manifests untagged.
 name: build-publish-image
 
 on:
   workflow_call:
     inputs:
       build-command:
-        description: 'Command that builds and tags the images, run from the repository root, for example ./build.sh'
+        description: 'Command that builds the images and tags each with exactly one tag, its version, run from the repository root, for example ./build.sh'
         required: true
         type: string
       images:
         description: 'JSON array of the image names to push, without tag, for example ["ghcr.io/org/app"]'
         required: true
         type: string
+      moving-tags:
+        description: 'Tags separated by spaces that follow the newest build, for example dev or 1.8-latest. Empty sets none'
+        default: ''
+        required: false
+        type: string
+      push-version-tag:
+        description: 'Push the version tag of the build script, failing if it already exists. False pushes the moving tags only'
+        default: true
+        required: false
+        type: boolean
+      delete-replaced:
+        description: 'Delete the version each moving tag pointed to before the push if no tag points to it any more'
+        default: false
+        required: false
+        type: boolean
       attest:
         description: 'Generate the SBOM of each image and attest build provenance and the SBOM'
         default: true
@@ -72,11 +98,6 @@ on:
         default: ''
         required: false
         type: string
-      delete-untagged:
-        description: 'Delete all untagged versions of the package of every pushed image after the push'
-        default: false
-        required: false
-        type: boolean
 
 permissions:
   contents: read
@@ -91,7 +112,13 @@ jobs:
       attestations: write
     outputs:
       pushed: ${{ steps.push.outputs.pushed }}
+      replaced: ${{ steps.replaced.outputs.replaced }}
     steps:
+      - name: Check that there is a tag to push
+        if: ${{ !inputs.push-version-tag && inputs.moving-tags == '' }}
+        run: |
+          echo "::error::push-version-tag is false and moving-tags is empty, so there is no tag to push"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -110,6 +137,22 @@ jobs:
         env:
           BUILD_COMMAND: ${{ inputs.build-command }}
         run: bash -euo pipefail -c "$BUILD_COMMAND"
+      - name: Read the version tag of each image
+        id: version
+        env:
+          IMAGES: ${{ inputs.images }}
+        run: |
+          set -euo pipefail
+          built='[]'
+          while read -r image; do
+            mapfile -t tags < <(docker images --format '{{.Tag}}' "$image" | grep -vx '<none>' | sort -u)
+            if [[ ${#tags[@]} -ne 1 ]]; then
+              echo "::error::${image} must have exactly one tag, its version, but has: ${tags[*]:-none}"
+              exit 1
+            fi
+            built="$(jq -c --arg image "$image" --arg version "${tags[0]}" '. + [{image: $image, version: $version}]' <<< "$built")"
+          done < <(jq -r '.[]' <<< "$IMAGES")
+          echo "built=${built}" >> "$GITHUB_OUTPUT"
       - name: Attest build provenance of the release files
         if: inputs.attest && inputs.upload-release-files != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -127,20 +170,73 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check that no version tag exists yet
+        if: inputs.push-version-tag
+        env:
+          BUILT: ${{ steps.version.outputs.built }}
+        run: |
+          set -euo pipefail
+          while read -r image version; do
+            if docker buildx imagetools inspect "${image}:${version}" > /dev/null 2>&1; then
+              echo "::error::${image}:${version} already exists. A version tag is never overwritten, raise the version instead"
+              exit 1
+            fi
+          done < <(jq -r '.[] | "\(.image) \(.version)"' <<< "$BUILT")
+      - name: Record the digests of the moving tags before the push
+        id: previous
+        if: inputs.delete-replaced && inputs.moving-tags != ''
+        env:
+          IMAGES: ${{ inputs.images }}
+          MOVING_TAGS: ${{ inputs.moving-tags }}
+        run: |
+          set -euo pipefail
+          previous='[]'
+          while read -r image; do
+            for tag in $MOVING_TAGS; do
+              digest="$(docker buildx imagetools inspect "${image}:${tag}" --format '{{.Manifest.Digest}}' 2> /dev/null || true)"
+              if [[ -n "$digest" ]]; then
+                previous="$(jq -c --arg image "$image" --arg digest "$digest" '. + [{image: $image, digest: $digest}]' <<< "$previous")"
+              fi
+            done
+          done < <(jq -r '.[]' <<< "$IMAGES")
+          echo "previous=${previous}" >> "$GITHUB_OUTPUT"
       - name: Push images and collect digests
         id: push
         env:
-          IMAGES: ${{ inputs.images }}
+          BUILT: ${{ steps.version.outputs.built }}
+          MOVING_TAGS: ${{ inputs.moving-tags }}
+          PUSH_VERSION_TAG: ${{ inputs.push-version-tag }}
         run: |
           set -euo pipefail
           pushed='[]'
-          for image in $(jq -r '.[]' <<< "$IMAGES"); do
-            docker push --all-tags "$image"
-            tagged="$(docker images --format '{{.Repository}}:{{.Tag}}' "$image" | head -n 1)"
-            digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tagged" | grep "^${image}@" | head -n 1 | cut -d'@' -f2)"
+          while read -r image version; do
+            refs=()
+            if [[ "$PUSH_VERSION_TAG" == "true" ]]; then
+              refs+=("${image}:${version}")
+            fi
+            for tag in $MOVING_TAGS; do
+              docker tag "${image}:${version}" "${image}:${tag}"
+              refs+=("${image}:${tag}")
+            done
+            for ref in "${refs[@]}"; do
+              docker push "$ref"
+            done
+            digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${image}:${version}" | grep "^${image}@" | head -n 1 | cut -d'@' -f2)"
             pushed="$(jq -c --arg image "$image" --arg digest "$digest" '. + [{image: $image, digest: $digest}]' <<< "$pushed")"
-          done
+          done < <(jq -r '.[] | "\(.image) \(.version)"' <<< "$BUILT")
           echo "pushed=${pushed}" >> "$GITHUB_OUTPUT"
+      - name: Collect the versions the moving tags no longer point to
+        id: replaced
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.previous || '[]' }}
+          PUSHED: ${{ steps.push.outputs.pushed }}
+        run: |
+          set -euo pipefail
+          replaced="$(jq -c --argjson pushed "$PUSHED" '
+            map(. as $old | ($pushed[] | select(.image == $old.image) | .digest) as $current
+              | select($old.digest != $current) | $old + {current: $current})
+            | unique' <<< "$PREVIOUS")"
+          echo "replaced=${replaced}" >> "$GITHUB_OUTPUT"
 
   attest:
     needs: push
@@ -190,25 +286,67 @@ jobs:
           subject-digest: ${{ matrix.digest }}
           sbom-path: ${{ steps.name.outputs.name }}.sbom.cdx.json
 
-  delete-untagged:
+  delete-replaced:
     needs: push
-    if: inputs.delete-untagged
+    if: inputs.delete-replaced && needs.push.outputs.replaced != '[]'
     runs-on: ubuntu-latest
     permissions:
       packages: write
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.push.outputs.pushed) }}
+        include: ${{ fromJSON(needs.push.outputs.replaced) }}
     steps:
-      - name: Derive package name
-        id: name
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: echo "name=${IMAGE##*/}" >> "$GITHUB_OUTPUT"
-      - uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          package-name: ${{ steps.name.outputs.name }}
-          package-type: container
-          delete-only-untagged-versions: 'true'
-          min-versions-to-keep: 0
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Delete the replaced version and its manifests if no tag points to it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ matrix.image }}
+          DIGEST: ${{ matrix.digest }}
+          CURRENT: ${{ matrix.current }}
+        run: |
+          set -euo pipefail
+          path="${IMAGE#*/}"
+          owner="${path%%/*}"
+          package="${path#*/}"
+          package="${package//\//%2F}"
+          if [[ "$(gh api "users/${owner}" --jq .type)" == "Organization" ]]; then
+            api="orgs/${owner}/packages/container/${package}/versions"
+          else
+            api="users/${owner}/packages/container/${package}/versions"
+          fi
+          versions="$(gh api --paginate "$api" --jq '.[] | {id, name, tags: .metadata.container.tags}' | jq -s .)"
+
+          # The replaced version comes first, its platform and attestation
+          # manifests follow unless the current image references them too.
+          # Limit: manifests shared with other tagged indexes are not checked,
+          # extend the kept list if a repository builds such indexes.
+          mapfile -t kept < <(docker buildx imagetools inspect --raw "${IMAGE}@${CURRENT}" | jq -r '.manifests[]?.digest')
+          targets=("$DIGEST")
+          while read -r child; do
+            if [[ ! " ${kept[*]} " == *" ${child} "* ]]; then
+              targets+=("$child")
+            fi
+          done < <(docker buildx imagetools inspect --raw "${IMAGE}@${DIGEST}" | jq -r '.manifests[]?.digest')
+
+          for target in "${targets[@]}"; do
+            version="$(jq -c --arg digest "$target" '.[] | select(.name == $digest)' <<< "$versions")"
+            if [[ -z "$version" ]]; then
+              echo "${IMAGE}@${target} is not in the package, skipping it"
+              continue
+            fi
+            tags="$(jq -r '.tags | join(" ")' <<< "$version")"
+            if [[ -n "$tags" ]]; then
+              echo "::notice::Keeping ${IMAGE}@${target}, it is still tagged ${tags}"
+              if [[ "$target" == "$DIGEST" ]]; then
+                exit 0
+              fi
+              continue
+            fi
+            echo "Deleting ${IMAGE}@${target}"
+            gh api -X DELETE "${api}/$(jq -r .id <<< "$version")"
+          done

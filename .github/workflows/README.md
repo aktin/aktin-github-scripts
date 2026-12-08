@@ -222,35 +222,47 @@ Expects `.bun-version`, `bun.lock` and the `package.json` script `build`. Permis
 
 #### `build-publish-image`
 
-Builds container images with the build script of your repository and pushes them to GHCR. The workflow does not know how to build your images. Your script builds and tags them completely, the workflow only runs it and pushes the result.
+Builds container images with the build script of your repository and pushes them to GHCR. The workflow does not know how to build your images. Your script builds them and tags each with exactly one tag, its version, in the format your repository uses. The workflow adds the moving tags you pass and pushes the result.
 
 What it does:
 
 1. Optional: downloads the files of all `release-` artifacts of the run to `release-files-path`, so the script can copy a jar or a bundle into an image.
 2. Optional: restores the cache in `cache-path`.
-3. Runs `build-command` from the repository root. The tag is available to the script as `GITHUB_REF_NAME`.
+3. Runs `build-command` from the repository root. The git tag is available to the script as `GITHUB_REF_NAME`. Fails when an image in `images` has not exactly one tag afterwards.
 4. Optional: attests the files in `upload-release-files` and uploads them as artifact `release-files`.
-5. Logs in to GHCR and pushes every tag of every image in `images`.
-6. One job per image: generates the SBOM `<image>.sbom.cdx.json`, attests build provenance and the SBOM of the image and uploads the SBOM as artifact `release-<image>`.
-7. Optional: deletes the untagged versions of each pushed image.
+5. Logs in to GHCR. With `push-version-tag` it fails when the version tag of an image already exists in the registry.
+6. Sets every tag of `moving-tags` on every image and pushes the version tag, if `push-version-tag` is set, and the moving tags.
+7. One job per image: generates the SBOM `<image>.sbom.cdx.json`, attests build provenance and the SBOM of the image and uploads the SBOM as artifact `release-<image>`.
+8. Optional: one job per replaced version. Deletes the version a moving tag pointed to before the push, together with its platform and attestation manifests, if no tag points to it any more.
 
 | Input                  | Default    | Effect                                                                                                                      |
 |------------------------|------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `build-command`        | required   | Command that builds and tags the images, for example `./build.sh`                                                           |
+| `build-command`        | required   | Command that builds the images and tags each with exactly one tag, its version, for example `./build.sh`                   |
 | `images`               | required   | JSON array of the image names without tag, for example `'["ghcr.io/aktin/my-app"]'`. The script must tag each image with exactly this name |
-| `attest`               | `true`     | Generate the SBOM of each image and attest it. With `false` step 6 is skipped and no SBOM reaches the release               |
+| `moving-tags`          | empty      | Tags separated by spaces that follow the newest build, for example `dev` or `1.8-latest`. Empty sets none                   |
+| `push-version-tag`     | `true`     | Push the version tag of the script. With `false` only `moving-tags` are pushed, for a rebuild or a push to a branch. Fails when both push nothing |
+| `delete-replaced`      | `false`    | Delete the version each moving tag pointed to before the push if no tag points to it any more                              |
+| `attest`               | `true`     | Generate the SBOM of each image and attest it. With `false` step 7 is skipped and no SBOM reaches the release               |
 | `release-files-path`   | empty      | Path that receives the files of the `release-` artifacts before the build. Empty skips the download                        |
 | `upload-release-files` | empty      | Files the script produced for the release, for example a compose file. They are attached to the GitHub Release. Empty skips the upload |
 | `cache-path`           | empty      | Directory the script downloads to, kept between runs. Empty disables the cache                                              |
 | `cache-key-files`      | empty      | Files whose content decides when the cache is renewed, for example a file with pinned versions. A change of these files starts a new cache |
-| `delete-untagged`      | `false`    | Deletes all untagged versions of the package of each pushed image after the push                                            |
+
+Typical calls:
+
+| Trigger            | `moving-tags` | `push-version-tag` |
+|--------------------|---------------|--------------------|
+| push of a tag `v*` | `1.8-latest`  | `true`             |
+| schedule rebuild   | `1.8-latest`  | `false`            |
+| push to `dev`      | `dev`         | `false`            |
 
 Limits to know:
 
 - A cache is only shared between runs when a run on the default branch filled it. A cache written by a tag run is not visible to other tags.
-- `delete-untagged` needs the role Admin for the calling repository under Manage Actions access in the settings of each package. Use it only for single platform images, a multi platform image keeps its platform manifests untagged and would lose them.
+- `delete-replaced` needs the role Admin for the calling repository under Manage Actions access in the settings of each package.
+- `delete-replaced` keeps the platform and attestation manifests the new image references, but does not check whether another tagged multi platform image references them.
 
-Call it on push of a tag `v*`, or on a schedule to rebuild. Permissions: `contents: read`, `packages: write`, `id-token: write`, `attestations: write`.
+Call it on push of a tag `v*`, on push of a branch like `dev`, or on a schedule to rebuild. Permissions: `contents: read`, `packages: write`, `id-token: write`, `attestations: write`.
 
 #### `publish-release`
 
