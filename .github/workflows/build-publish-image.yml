@@ -1,20 +1,24 @@
-# build-publish-image: builds container images and publishes them to GHCR.
-# The calling repository brings a build script that builds the images
-# complete, with all tags and labels. This workflow runs the script and pushes
-# the images as they are, then generates the SBOM of each image and attests
-# build provenance and the SBOM. If the input attest is set to false, the
-# SBOM and both attestations are skipped.
+# build-publish-image: builds container images of a release and publishes
+# them to GHCR. The calling repository brings a build script that builds the
+# images complete, each with exactly one tag, its version, and all labels.
+# This workflow runs the script, pushes the version tag, optionally also as
+# latest, then generates the SBOM of each image and attests build provenance
+# and the SBOM. If the input attest is set to false, the SBOM and both
+# attestations are skipped. A rebuild or a push to a branch uses
+# build-publish-moving-image.yml instead, which never pushes a version tag.
 #
-# Call it:      on push of a tag v*, or on a schedule to rebuild
+# Call it:      on push of a tag v*
 # Permissions:  contents: read, packages: write, id-token: write,
 #               attestations: write
 # Expects:      a build script that tags every image with its full name from
-#               the input images. The tag is available to it as
+#               the input images and exactly one tag, the version, in the
+#               format the repository uses. The git tag is available to it as
 #               GITHUB_REF_NAME.
 # Hands over:   one artifact release-<image> per image with its SBOM, kept
 #               for one day, so publish-release.yml attaches it
 #
 # Optional inputs:
+#   latest                also tags every pushed image as latest.
 #   release-files-path    packages files of an earlier job (build-java.yml,
 #                         build-web.yml, build-python.yml). The files of every
 #                         artifact whose name starts with release- are
@@ -28,25 +32,24 @@
 #   cache-key-files       The cache is only shared when a run on the default
 #                         branch has filled it. A cache written by a tag run
 #                         is not visible to other tags.
-#   delete-untagged       deletes all untagged versions of the package of
-#                         every pushed image after the push. Needs the role
-#                         Admin for the calling repository under Manage
-#                         Actions access in the settings of each package. Only
-#                         for single platform images, a multi platform image
-#                         keeps its platform manifests untagged.
 name: build-publish-image
 
 on:
   workflow_call:
     inputs:
       build-command:
-        description: 'Command that builds and tags the images, run from the repository root, for example ./build.sh'
+        description: 'Command that builds the images and tags each with exactly one tag, its version, run from the repository root, for example ./build.sh'
         required: true
         type: string
       images:
         description: 'JSON array of the image names to push, without tag, for example ["ghcr.io/org/app"]'
         required: true
         type: string
+      latest:
+        description: 'Also tag every pushed image as latest'
+        default: false
+        required: false
+        type: boolean
       attest:
         description: 'Generate the SBOM of each image and attest build provenance and the SBOM'
         default: true
@@ -72,11 +75,6 @@ on:
         default: ''
         required: false
         type: string
-      delete-untagged:
-        description: 'Delete all untagged versions of the package of every pushed image after the push'
-        default: false
-        required: false
-        type: boolean
 
 permissions:
   contents: read
@@ -110,6 +108,22 @@ jobs:
         env:
           BUILD_COMMAND: ${{ inputs.build-command }}
         run: bash -euo pipefail -c "$BUILD_COMMAND"
+      - name: Read the version tag of each image
+        id: version
+        env:
+          IMAGES: ${{ inputs.images }}
+        run: |
+          set -euo pipefail
+          built='[]'
+          while read -r image; do
+            mapfile -t tags < <(docker images --format '{{.Tag}}' "$image" | grep -vx '<none>' | sort -u)
+            if [[ ${#tags[@]} -ne 1 ]]; then
+              echo "::error::${image} must have exactly one tag, its version, but has: ${tags[*]:-none}"
+              exit 1
+            fi
+            built="$(jq -c --arg image "$image" --arg version "${tags[0]}" '. + [{image: $image, version: $version}]' <<< "$built")"
+          done < <(jq -r '.[]' <<< "$IMAGES")
+          echo "built=${built}" >> "$GITHUB_OUTPUT"
       - name: Attest build provenance of the release files
         if: inputs.attest && inputs.upload-release-files != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -130,16 +144,20 @@ jobs:
       - name: Push images and collect digests
         id: push
         env:
-          IMAGES: ${{ inputs.images }}
+          BUILT: ${{ steps.version.outputs.built }}
+          LATEST: ${{ inputs.latest }}
         run: |
           set -euo pipefail
           pushed='[]'
-          for image in $(jq -r '.[]' <<< "$IMAGES"); do
-            docker push --all-tags "$image"
-            tagged="$(docker images --format '{{.Repository}}:{{.Tag}}' "$image" | head -n 1)"
-            digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tagged" | grep "^${image}@" | head -n 1 | cut -d'@' -f2)"
+          while read -r image version; do
+            docker push "${image}:${version}"
+            if [[ "$LATEST" == "true" ]]; then
+              docker tag "${image}:${version}" "${image}:latest"
+              docker push "${image}:latest"
+            fi
+            digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${image}:${version}" | grep "^${image}@" | head -n 1 | cut -d'@' -f2)"
             pushed="$(jq -c --arg image "$image" --arg digest "$digest" '. + [{image: $image, digest: $digest}]' <<< "$pushed")"
-          done
+          done < <(jq -r '.[] | "\(.image) \(.version)"' <<< "$BUILT")
           echo "pushed=${pushed}" >> "$GITHUB_OUTPUT"
 
   attest:
@@ -189,26 +207,3 @@ jobs:
           subject-name: ${{ matrix.image }}
           subject-digest: ${{ matrix.digest }}
           sbom-path: ${{ steps.name.outputs.name }}.sbom.cdx.json
-
-  delete-untagged:
-    needs: push
-    if: inputs.delete-untagged
-    runs-on: ubuntu-latest
-    permissions:
-      packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.push.outputs.pushed) }}
-    steps:
-      - name: Derive package name
-        id: name
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: echo "name=${IMAGE##*/}" >> "$GITHUB_OUTPUT"
-      - uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
-        with:
-          package-name: ${{ steps.name.outputs.name }}
-          package-type: container
-          delete-only-untagged-versions: 'true'
-          min-versions-to-keep: 0
