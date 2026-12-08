@@ -16,10 +16,6 @@ Setting up a new repository? Run `new-repo.sh` as described in the [new reposito
 
 Each folder has its own README that explains every workflow, hook or setting and its options.
 
-### How the parts fit together:
-
-A change passes three gates. The git hooks check each commit on your machine. The `verify-` workflows check each pull request on GitHub. The rulesets of the settings profile block the merge until these checks pass and, with the profile `release`, a reviewer approved. A tag `v*` then starts the `build-` workflows, which publish the release. The `scan-` workflows and the security settings look for vulnerabilities in the background.
-
 ### License:
 
 This repository is licensed under GNU Affero General Public License v3.0. See the LICENSE file for more details.
