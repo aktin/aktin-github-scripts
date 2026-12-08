@@ -1,13 +1,13 @@
-# build-publish-image: builds container images and publishes them to GHCR.
-# The calling repository brings a build script that builds the images
-# complete, each with exactly one tag, its version, and all labels. This
-# workflow runs the script, sets the moving tags the caller passes and pushes
-# the images, then generates the SBOM of each image and attests build
+# build-publish-image: builds container images of a release and publishes
+# them to GHCR. The calling repository brings a build script that builds the
+# images complete, each with exactly one tag, its version, and all labels.
+# This workflow runs the script, pushes the version tag and the moving tags the
+# caller passes, then generates the SBOM of each image and attests build
 # provenance and the SBOM. If the input attest is set to false, the SBOM and
-# both attestations are skipped.
+# both attestations are skipped. A rebuild or a push to a branch uses
+# build-publish-moving-image.yml instead, which never pushes a version tag.
 #
-# Call it:      on push of a tag v*, on push of a branch like dev, or on a
-#               schedule to rebuild
+# Call it:      on push of a tag v*
 # Permissions:  contents: read, packages: write, id-token: write,
 #               attestations: write
 # Expects:      a build script that tags every image with its full name from
@@ -18,14 +18,9 @@
 #               for one day, so publish-release.yml attaches it
 #
 # Optional inputs:
-#   moving-tags           tags that follow the newest build, for example dev
-#                         or 1.8-latest. Each is set on every image and
+#   moving-tags           tags that follow the newest release, for example
+#                         latest or 1.8-latest. Each is set on every image and
 #                         pushed, overwriting its previous image.
-#   push-version-tag      pushes the version tag of the build script. The run
-#                         fails if this tag already exists in the registry,
-#                         so a released version is never overwritten. Set it
-#                         to false for a rebuild or a push to a branch, which
-#                         then push the moving tags only.
 #   delete-replaced       deletes the version each moving tag pointed to
 #                         before the push, together with the manifests it
 #                         references, if no tag points to it any more. Needs
@@ -59,15 +54,10 @@ on:
         required: true
         type: string
       moving-tags:
-        description: 'Tags separated by spaces that follow the newest build, for example dev or 1.8-latest. Empty sets none'
+        description: 'Tags separated by spaces that follow the newest release, for example latest or 1.8-latest. Empty sets none'
         default: ''
         required: false
         type: string
-      push-version-tag:
-        description: 'Push the version tag of the build script, failing if it already exists. False pushes the moving tags only'
-        default: true
-        required: false
-        type: boolean
       delete-replaced:
         description: 'Delete the version each moving tag pointed to before the push if no tag points to it any more'
         default: false
@@ -114,11 +104,6 @@ jobs:
       pushed: ${{ steps.push.outputs.pushed }}
       replaced: ${{ steps.replaced.outputs.replaced }}
     steps:
-      - name: Check that there is a tag to push
-        if: ${{ !inputs.push-version-tag && inputs.moving-tags == '' }}
-        run: |
-          echo "::error::push-version-tag is false and moving-tags is empty, so there is no tag to push"
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -171,7 +156,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Check that no version tag exists yet
-        if: inputs.push-version-tag
         env:
           BUILT: ${{ steps.version.outputs.built }}
         run: |
@@ -205,15 +189,11 @@ jobs:
         env:
           BUILT: ${{ steps.version.outputs.built }}
           MOVING_TAGS: ${{ inputs.moving-tags }}
-          PUSH_VERSION_TAG: ${{ inputs.push-version-tag }}
         run: |
           set -euo pipefail
           pushed='[]'
           while read -r image version; do
-            refs=()
-            if [[ "$PUSH_VERSION_TAG" == "true" ]]; then
-              refs+=("${image}:${version}")
-            fi
+            refs=("${image}:${version}")
             for tag in $MOVING_TAGS; do
               docker tag "${image}:${version}" "${image}:${tag}"
               refs+=("${image}:${tag}")

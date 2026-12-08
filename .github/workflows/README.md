@@ -24,7 +24,7 @@ The workflows come in three families. Each family has its own trigger.
 | Family     | Workflows                                                                       | Runs on                                              | Purpose                                                       |
 |------------|---------------------------------------------------------------------------------|------------------------------------------------------|---------------------------------------------------------------|
 | `verify-`  | `verify-common`, `verify-java`, `verify-python`, `verify-web`                   | every pull request and every push to the default branch | Lint, format check, tests and build. Its job `verify` is a required check |
-| `build-`   | `build-java`, `build-python`, `build-web`, `build-publish-image`, `publish-release` | push of a tag `v*`                                | Build the release files, publish images and the GitHub Release |
+| `build-`   | `build-java`, `build-python`, `build-web`, `build-publish-image`, `build-publish-moving-image`, `publish-release` | push of a tag `v*`, `build-publish-moving-image` on a schedule or a push to a branch | Build the release files, publish images and the GitHub Release |
 | `scan-`    | `scan-codeql`, `scan-dependencies`, `scan-scorecard`, `scan-image`, `scan-image-eol` | pull requests, pushes or a schedule, see each workflow | Find vulnerabilities and outdated components              |
 
 A repository calls the `verify-` workflow of each build tool it uses, or `verify-common` alone if it has none. Every language workflow already contains `verify-common`, so do not call both.
@@ -222,7 +222,7 @@ Expects `.bun-version`, `bun.lock` and the `package.json` script `build`. Permis
 
 #### `build-publish-image`
 
-Builds container images with the build script of your repository and pushes them to GHCR. The workflow does not know how to build your images. Your script builds them and tags each with exactly one tag, its version, in the format your repository uses. The workflow adds the moving tags you pass and pushes the result.
+Builds the container images of a release with the build script of your repository and pushes them to GHCR. The workflow does not know how to build your images. Your script builds them and tags each with exactly one tag, its version, in the format your repository uses. The workflow pushes this version tag and the moving tags you pass. A rebuild or a push to a branch uses [`build-publish-moving-image`](#build-publish-moving-image) instead.
 
 What it does:
 
@@ -230,8 +230,8 @@ What it does:
 2. Optional: restores the cache in `cache-path`.
 3. Runs `build-command` from the repository root. The git tag is available to the script as `GITHUB_REF_NAME`. Fails when an image in `images` has not exactly one tag afterwards.
 4. Optional: attests the files in `upload-release-files` and uploads them as artifact `release-files`.
-5. Logs in to GHCR. With `push-version-tag` it fails when the version tag of an image already exists in the registry.
-6. Sets every tag of `moving-tags` on every image and pushes the version tag, if `push-version-tag` is set, and the moving tags.
+5. Logs in to GHCR and fails when the version tag of an image already exists in the registry, so a released version is never overwritten.
+6. Pushes the version tag and every tag of `moving-tags` of every image.
 7. One job per image: generates the SBOM `<image>.sbom.cdx.json`, attests build provenance and the SBOM of the image and uploads the SBOM as artifact `release-<image>`.
 8. Optional: one job per replaced version. Deletes the version a moving tag pointed to before the push, together with its platform and attestation manifests, if no tag points to it any more.
 
@@ -239,8 +239,7 @@ What it does:
 |------------------------|------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `build-command`        | required   | Command that builds the images and tags each with exactly one tag, its version, for example `./build.sh`                   |
 | `images`               | required   | JSON array of the image names without tag, for example `'["ghcr.io/aktin/my-app"]'`. The script must tag each image with exactly this name |
-| `moving-tags`          | empty      | Tags separated by spaces that follow the newest build, for example `dev` or `1.8-latest`. Empty sets none                   |
-| `push-version-tag`     | `true`     | Push the version tag of the script. With `false` only `moving-tags` are pushed, for a rebuild or a push to a branch. Fails when both push nothing |
+| `moving-tags`          | empty      | Tags separated by spaces that follow the newest release, for example `latest` or `1.8-latest`. Empty sets none             |
 | `delete-replaced`      | `false`    | Delete the version each moving tag pointed to before the push if no tag points to it any more                              |
 | `attest`               | `true`     | Generate the SBOM of each image and attest it. With `false` step 7 is skipped and no SBOM reaches the release               |
 | `release-files-path`   | empty      | Path that receives the files of the `release-` artifacts before the build. Empty skips the download                        |
@@ -248,21 +247,37 @@ What it does:
 | `cache-path`           | empty      | Directory the script downloads to, kept between runs. Empty disables the cache                                              |
 | `cache-key-files`      | empty      | Files whose content decides when the cache is renewed, for example a file with pinned versions. A change of these files starts a new cache |
 
-Typical calls:
-
-| Trigger            | `moving-tags` | `push-version-tag` |
-|--------------------|---------------|--------------------|
-| push of a tag `v*` | `1.8-latest`  | `true`             |
-| schedule rebuild   | `1.8-latest`  | `false`            |
-| push to `dev`      | `dev`         | `false`            |
-
 Limits to know:
 
 - A cache is only shared between runs when a run on the default branch filled it. A cache written by a tag run is not visible to other tags.
 - `delete-replaced` needs the role Admin for the calling repository under Manage Actions access in the settings of each package.
 - `delete-replaced` keeps the platform and attestation manifests the new image references, but does not check whether another tagged multi platform image references them.
 
-Call it on push of a tag `v*`, on push of a branch like `dev`, or on a schedule to rebuild. Permissions: `contents: read`, `packages: write`, `id-token: write`, `attestations: write`.
+Call it on push of a tag `v*`. Permissions: `contents: read`, `packages: write`, `id-token: write`, `attestations: write`.
+
+#### `build-publish-moving-image`
+
+Builds container images with the build script of your repository like [`build-publish-image`](#build-publish-image), but pushes them under moving tags only, for example `dev` on a push to `dev` or `1.8-latest` on a nightly rebuild. The version tag of the script is never pushed, so a released image is never overwritten. There are no release files and no SBOM artifact, as no GitHub Release follows.
+
+What it does:
+
+1. Optional: restores the cache in `cache-path`.
+2. Runs `build-command` from the repository root. Fails when an image in `images` has not exactly one tag afterwards.
+3. Logs in to GHCR and pushes every tag of `moving-tags` of every image.
+4. One job per image: generates the SBOM and attests build provenance and the SBOM of the image.
+5. Optional: one job per replaced version, as step 8 of `build-publish-image`.
+
+| Input             | Default  | Effect                                                                                                   |
+|-------------------|----------|----------------------------------------------------------------------------------------------------------|
+| `build-command`   | required | Command that builds the images and tags each with exactly one tag, its version, for example `./build.sh` |
+| `images`          | required | JSON array of the image names without tag, for example `'["ghcr.io/aktin/my-app"]'`                    |
+| `moving-tags`     | required | Tags separated by spaces that follow the newest build, for example `dev` or `1.8-latest`                 |
+| `delete-replaced` | `false`  | Delete the version each moving tag pointed to before the push if no tag points to it any more           |
+| `attest`          | `true`   | Generate the SBOM of each image and attest it. With `false` step 4 is skipped                            |
+| `cache-path`      | empty    | Directory the script downloads to, kept between runs. Empty disables the cache                           |
+| `cache-key-files` | empty    | Files whose content decides when the cache is renewed                                                    |
+
+The limits of `build-publish-image` apply. Call it on push of a branch like `dev`, or on a schedule to rebuild. Permissions: `contents: read`, `packages: write`, `id-token: write`, `attestations: write`.
 
 #### `publish-release`
 
