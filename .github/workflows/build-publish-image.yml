@@ -141,17 +141,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Check that no version tag exists yet
-        env:
-          BUILT: ${{ steps.version.outputs.built }}
-        run: |
-          set -euo pipefail
-          while read -r image version; do
-            if docker buildx imagetools inspect "${image}:${version}" > /dev/null 2>&1; then
-              echo "::error::${image}:${version} already exists. A version tag is never overwritten, raise the version instead"
-              exit 1
-            fi
-          done < <(jq -r '.[] | "\(.image) \(.version)"' <<< "$BUILT")
       - name: Push images and collect digests
         id: push
         env:

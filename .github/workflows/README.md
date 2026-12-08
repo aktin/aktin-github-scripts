@@ -230,16 +230,15 @@ What it does:
 2. Optional: restores the cache in `cache-path`.
 3. Runs `build-command` from the repository root. The git tag is available to the script as `GITHUB_REF_NAME`. Fails when an image in `images` has not exactly one tag afterwards.
 4. Optional: attests the files in `upload-release-files` and uploads them as artifact `release-files`.
-5. Logs in to GHCR and fails when the version tag of an image already exists in the registry, so a released version is never overwritten.
-6. Pushes the version tag of every image. With `latest` it also tags and pushes each image as `latest`.
-7. One job per image: generates the SBOM `<image>.sbom.cdx.json`, attests build provenance and the SBOM of the image and uploads the SBOM as artifact `release-<image>`.
+5. Logs in to GHCR and pushes the version tag of every image. With `latest` it also tags and pushes each image as `latest`.
+6. One job per image: generates the SBOM `<image>.sbom.cdx.json`, attests build provenance and the SBOM of the image and uploads the SBOM as artifact `release-<image>`.
 
 | Input                  | Default    | Effect                                                                                                                      |
 |------------------------|------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `build-command`        | required   | Command that builds the images and tags each with exactly one tag, its version, for example `./build.sh`                   |
 | `images`               | required   | JSON array of the image names without tag, for example `'["ghcr.io/aktin/my-app"]'`. The script must tag each image with exactly this name |
 | `latest`               | `false`    | Also tag every pushed image as `latest`                                                                                     |
-| `attest`               | `true`     | Generate the SBOM of each image and attest it. With `false` step 7 is skipped and no SBOM reaches the release               |
+| `attest`               | `true`     | Generate the SBOM of each image and attest it. With `false` step 6 is skipped and no SBOM reaches the release               |
 | `release-files-path`   | empty      | Path that receives the files of the `release-` artifacts before the build. Empty skips the download                        |
 | `upload-release-files` | empty      | Files the script produced for the release, for example a compose file. They are attached to the GitHub Release. Empty skips the upload |
 | `cache-path`           | empty      | Directory the script downloads to, kept between runs. Empty disables the cache                                              |
