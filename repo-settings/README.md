@@ -98,7 +98,7 @@ To add a profile, copy the closest one, change it and give it a new `description
 | `artifact_retention`               | Days that artifacts and logs of workflow runs are kept                           | 30           | 30        |
 | `code_scanning_default_setup`      | CodeQL default setup of GitHub. Code scanning runs only through workflows        | off          | off       |
 | `dependabot`                       | Dependabot alerts and security updates                                           | on           | on        |
-| `private_vulnerability_reporting`  | Others may report a vulnerability privately to the maintainers                   | off          | off       |
+| `private_vulnerability_reporting`  | Others may report a vulnerability privately to the maintainers                   | off          | on        |
 | `immutable_releases`               | Assets and tag of a published release can no longer be changed                   | off          | on        |
 | `labels`                           | Deletes `duplicate` and `invalid`, creates `critical` and `minor`. Other labels stay | yes          | yes       |
 

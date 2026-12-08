@@ -38,7 +38,7 @@
   "artifact_retention": { "days": 30 },
   "code_scanning_default_setup": { "state": "not-configured" },
   "dependabot": true,
-  "private_vulnerability_reporting": false,
+  "private_vulnerability_reporting": true,
   "immutable_releases": true,
   "labels": {
     "delete": ["duplicate", "invalid"],
