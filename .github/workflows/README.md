@@ -24,7 +24,7 @@ The workflows come in three families. Each family has its own trigger.
 | Family     | Workflows                                                                       | Runs on                                              | Purpose                                                       |
 |------------|---------------------------------------------------------------------------------|------------------------------------------------------|---------------------------------------------------------------|
 | `verify-`  | `verify-common`, `verify-java`, `verify-python`, `verify-web`                   | every pull request and every push to the default branch | Lint, format check, tests and build. Its job `verify` is a required check |
-| `build-`   | `build-java`, `build-python`, `build-web`, `build-publish-image`, `build-publish-moving-image`, `publish-release` | push of a tag `v*`, `build-publish-moving-image` on a schedule or a push to a branch | Build the release files, publish images and the GitHub Release |
+| `build-`   | `build-java`, `build-python`, `build-web`, `build-publish-image`, `build-publish-moving-image`, `promote-image`, `publish-release` | push of a tag `v*`, `build-publish-moving-image` on a schedule or a push to a branch | Build the release files, publish images and the GitHub Release |
 | `scan-`    | `scan-codeql`, `scan-dependencies`, `scan-scorecard`, `scan-image`, `scan-image-eol` | pull requests, pushes or a schedule, see each workflow | Find vulnerabilities and outdated components              |
 
 A repository calls the `verify-` workflow of each build tool it uses, or `verify-common` alone if it has none. Every language workflow already contains `verify-common`, so do not call both.
@@ -278,6 +278,23 @@ Limits to know:
 - `delete-replaced` keeps the platform and attestation manifests the new image references, but does not check whether another tagged multi platform image references them.
 
 Call it on push of a branch like `dev`, or on a schedule to rebuild. Permissions: `contents: read`, `packages: write`, `id-token: write`, `attestations: write`.
+
+#### `promote-image`
+
+Points moving tags to images that are already in GHCR, for example `1.8-latest` to the image a release just pushed as `1.8-docker2`. It builds nothing. The tag is set in the registry with `docker buildx imagetools create --prefer-index=false`, an exact copy, so the moving tag gets the same digest as its source. No new attestation is needed, as the workflow that pushed the source attested this digest. To push a fresh build under a moving tag, use [`build-publish-moving-image`](#build-publish-moving-image).
+
+What it does:
+
+1. Logs in to GHCR and, for every image in `sources` and every tag in `moving-tags`, notes the digest the tag points to and then points it to the source.
+2. Unless `delete-replaced` is `false`, one job per replaced version deletes the version a moving tag pointed to before, together with its platform and attestation manifests, if no tag points to it any more.
+
+| Input             | Default  | Effect                                                                                                   |
+|-------------------|----------|----------------------------------------------------------------------------------------------------------|
+| `sources`         | required | JSON array of the images to promote, each with its tag, for example `'["ghcr.io/aktin/my-app:1.8-docker2"]'` |
+| `moving-tags`     | required | Tags separated by spaces to point to each source in its repository, for example `1.8-latest`             |
+| `delete-replaced` | `true`   | Delete the version each moving tag pointed to before if no tag points to it any more                     |
+
+The limits of `delete-replaced` in `build-publish-moving-image` apply. Call it after `build-publish-image` in a release, or on its own. Permissions: `packages: write`.
 
 #### `publish-release`
 
