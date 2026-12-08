@@ -18,10 +18,10 @@
 # Optional inputs:
 #   delete-replaced       deletes the version each moving tag pointed to
 #                         before the push, together with the manifests it
-#                         references, if no tag points to it any more. Needs
-#                         the role Admin for the calling repository under
-#                         Manage Actions access in the settings of each
-#                         package.
+#                         references, if no tag points to it any more. On by
+#                         default. Needs the role Admin for the calling
+#                         repository under Manage Actions access in the
+#                         settings of each package.
 #   cache-path and        keep downloads of the build script between runs.
 #   cache-key-files       The cache is only shared when a run on the default
 #                         branch has filled it.
@@ -44,7 +44,7 @@ on:
         type: string
       delete-replaced:
         description: 'Delete the version each moving tag pointed to before the push if no tag points to it any more'
-        default: false
+        default: true
         required: false
         type: boolean
       attest:
