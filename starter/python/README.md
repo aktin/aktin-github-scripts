@@ -89,7 +89,7 @@ Features collect on `dev`, `dev` goes to `main` and `main` mirrors the released 
 | pytest + coverage | Unit tests with a coverage report |
 <!-- profile:prototype:end -->
 | Pinned Python | Interpreter version fixed in `.python-version`, floor in `requires-python` |
-| lefthook | All hooks come from [aktin-github-scripts](https://github.com/aktin/aktin-github-scripts#git-hooks), see `lefthook.yml`. pre-commit formats and lints staged Python files, scans for secrets with gitleaks, lints staged workflows, Dockerfiles and shell scripts and rejects data files and large files, commit-msg enforces Conventional Commits and rejects oversized commits, pre-push runs `uv run mypy`, `uv run pytest` and `uv build` |
+| lefthook | All hooks come from [aktin-github-scripts](https://github.com/aktin/aktin-github-scripts/tree/main/hooks), see `lefthook.yml`. pre-commit formats and lints staged Python files, scans for secrets with gitleaks, lints staged workflows, Dockerfiles and shell scripts and rejects data files and large files, commit-msg enforces Conventional Commits and rejects oversized commits, pre-push runs `uv run mypy`, `uv run pytest` and `uv build` |
 <!-- profile:release:start -->
 | GitHub workflows and rules | Checks on pull requests, CodeQL, dependency review, Scorecard, releases, Dependabot and the rulesets on `main` and release tags. Details in [.github/workflows/README.md](.github/workflows/README.md) |
 <!-- profile:release:end -->
