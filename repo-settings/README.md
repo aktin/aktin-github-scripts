@@ -125,3 +125,5 @@ To add a profile, copy the closest one, change it and give it a new `description
 
 An empty cell means the rule is not part of the ruleset. The status checks must come from GitHub Actions.
 
+`release` has one more ruleset, `main-merge`. It restricts updates of `main`, so only its bypass actors can merge into `main`: org and repo admins, and the repository role Maintain through a pull request. Everyone else merges into `dev`. The rules of `default` still apply to a maintainer. `CODEOWNERS` only decides whose approval a pull request into `main` needs, not who may merge it. To let a code owner merge into `main`, give them the role Maintain in that repository. The role counts only there, in other repositories they keep their usual role.
+
