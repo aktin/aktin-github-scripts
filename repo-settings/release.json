@@ -44,6 +44,7 @@
     "delete": ["duplicate", "invalid"],
     "create": [
       { "name": "critical", "color": "B60205", "description": "Blocking release or core functionality" },
+      { "name": "fubar", "color": "000000", "description": "Broken beyond repair" },
       { "name": "minor", "color": "FEF2C0", "description": "Low impact issue" }
     ]
   },
